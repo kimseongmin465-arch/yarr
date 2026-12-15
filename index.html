@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>밥돌이 - 나의 식단표</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind Config for Font & Custom Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff8ed',
+                            100: '#ffefd4',
+                            200: '#ffdba8',
+                            300: '#ffc070',
+                            400: '#ff9a36',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-200">
+
+    <!-- 상단 헤더 (Sticky) -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-stone-200/80 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <!-- 로고 및 앱 이름 -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="goToToday()">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center shadow-md shadow-brand-500/20 text-white">
+                    <!-- 밥돌이 밥그릇 SVG 아이콘 -->
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 13h16a1 1 0 0 1 1 1 7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7 1 1 0 0 1 1-1Z" fill="currentColor" fill-opacity="0.2"/>
+                        <path d="M6 13c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+                        <path d="M9 4c0 1 .5 1.5.5 2"/>
+                        <path d="M12 3c0 1 .5 1.5.5 2"/>
+                        <path d="M15 4c0 1 .5 1.5.5 2"/>
+                        <path d="M9 21h6"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-lg font-extrabold tracking-tight text-stone-900 leading-tight">밥돌이</h1>
+                        <span id="admin-badge" class="hidden px-1.5 py-0.5 text-[10px] font-extrabold bg-stone-900 text-white rounded-md">관리자</span>
+                    </div>
+                    <p class="text-[11px] font-medium text-stone-500 leading-tight">오늘 뭐 먹지? 스마트 식단표</p>
+                </div>
+            </div>
+
+            <!-- 데스크톱 상단 탭 네비게이션 -->
+            <nav class="hidden md:flex items-center bg-stone-100 p-1 rounded-2xl">
+                <button onclick="switchView('daily')" id="desk-tab-daily" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all">일간 식단</button>
+                <button onclick="switchView('weekly')" id="desk-tab-weekly" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all">주간 식단표</button>
+                <button onclick="switchView('monthly')" id="desk-tab-monthly" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all">한달 식단표</button>
+            </nav>
+
+            <!-- 우측 유틸리티 버튼 -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="goToToday()" class="px-3 py-2 text-xs font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-xl transition-colors active:scale-95">
+                    오늘
+                </button>
+                <button onclick="openSettingsModal()" aria-label="설정 및 백업" class="p-2.5 text-stone-500 hover:text-stone-800 hover:bg-stone-100 rounded-xl transition-colors active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 pt-5 pb-28 md:pb-12">
+
+        <!-- ========================================== -->
+        <!-- 1. 일간 식단 뷰 (아침 / 점심 / 저녁) -->
+        <!-- ========================================== -->
+        <section id="view-daily" class="space-y-5">
+            <!-- 날짜 이동 컨트롤러 -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/70">
+                <div class="flex items-center justify-between mb-4">
+                    <button onclick="changeDay(-1)" aria-label="이전 날짜" class="p-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <div class="text-center">
+                        <div class="flex items-center justify-center gap-2">
+                            <h2 id="daily-date-title" class="text-lg sm:text-xl font-extrabold text-stone-900"></h2>
+                            <span id="daily-today-badge" class="hidden px-2 py-0.5 text-[11px] font-bold bg-brand-500 text-white rounded-full">오늘</span>
+                        </div>
+                        <p id="daily-date-sub" class="text-xs font-medium text-stone-500 mt-0.5"></p>
+                    </div>
+                    <button onclick="changeDay(1)" aria-label="다음 날짜" class="p-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+
+                <!-- 빠른 주간 미니 날짜 선택 바 -->
+                <div id="daily-week-strip" class="grid grid-cols-7 gap-1.5">
+                    <!-- JS로 동적 생성 -->
+                </div>
+            </div>
+
+            <!-- 빠른 액션 버튼 (전체 편집 & 식단 복사) -->
+            <div class="flex items-center justify-between gap-2">
+                <button onclick="copyDayMeal()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-700 text-sm font-semibold rounded-2xl border border-stone-200 shadow-sm transition-all active:scale-95">
+                    <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    오늘 식단 복사
+                </button>
+                <button id="daily-edit-btn" onclick="openEditModal(selectedDateStr)" class="hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold rounded-2xl shadow-md shadow-brand-500/20 transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    식단 입력 / 수정
+                </button>
+            </div>
+
+            <!-- 아침 / 점심 / 저녁 카드 컨테이너 -->
+            <div id="daily-meals-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- JS로 동적 생성 -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. 주간 식단표 뷰 -->
+        <!-- ========================================== -->
+        <section id="view-weekly" class="hidden space-y-5">
+            <!-- 주간 네비게이션 -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/70 flex items-center justify-between">
+                <button onclick="changeWeek(-1)" aria-label="이전 주" class="p-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <div class="text-center">
+                    <h2 id="weekly-range-title" class="text-base sm:text-lg font-extrabold text-stone-900"></h2>
+                    <p id="weekly-range-sub" class="text-xs font-medium text-stone-500 mt-0.5">날짜를 누르면 식단을 수정할 수 있어요</p>
+                </div>
+                <button onclick="changeWeek(1)" aria-label="다음 주" class="p-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+
+            <!-- 주간 리스트 -->
+            <div id="weekly-list-container" class="space-y-3">
+                <!-- JS로 동적 생성 -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. 한달 식단표 뷰 -->
+        <!-- ========================================== -->
+        <section id="view-monthly" class="hidden space-y-5">
+            <!-- 월간 네비게이션 -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/70 flex items-center justify-between">
+                <button onclick="changeMonth(-1)" aria-label="이전 달" class="p-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <div class="text-center">
+                    <h2 id="monthly-title" class="text-lg sm:text-xl font-extrabold text-stone-900"></h2>
+                    <div class="flex items-center justify-center gap-3 mt-1 text-[11px] font-semibold text-stone-500">
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>아침</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>점심</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>저녁</span>
+                    </div>
+                </div>
+                <button onclick="changeMonth(1)" aria-label="다음 달" class="p-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+
+            <!-- 달력 그리드 -->
+            <div class="bg-white rounded-3xl p-3 sm:p-5 shadow-sm border border-stone-200/70">
+                <!-- 요일 헤더 -->
+                <div class="grid grid-cols-7 gap-1 mb-2 text-center text-xs font-bold">
+                    <div class="py-1.5 text-rose-500">일</div>
+                    <div class="py-1.5 text-stone-600">월</div>
+                    <div class="py-1.5 text-stone-600">화</div>
+                    <div class="py-1.5 text-stone-600">수</div>
+                    <div class="py-1.5 text-stone-600">목</div>
+                    <div class="py-1.5 text-stone-600">금</div>
+                    <div class="py-1.5 text-blue-500">토</div>
+                </div>
+                <!-- 날짜 셀 -->
+                <div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2">
+                    <!-- JS로 동적 생성 -->
+                </div>
+            </div>
+
+            <!-- 월간 뷰 하단 선택된 날짜 미리보기 카드 -->
+            <div id="monthly-selected-preview" class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/70">
+                <!-- JS로 동적 생성 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 모바일 하단 고정 네비게이션 바 -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 px-3 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+        <div class="max-w-md mx-auto grid grid-cols-3 gap-2">
+            <button onclick="switchView('daily')" id="mob-tab-daily" class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <span class="text-[11px] font-bold">일간 식단</span>
+            </button>
+            <button onclick="switchView('weekly')" id="mob-tab-weekly" class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                <span class="text-[11px] font-bold">주간 식단표</span>
+            </button>
+            <button onclick="switchView('monthly')" id="mob-tab-monthly" class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span class="text-[11px] font-bold">한달 식단표</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- 식단 입력 / 수정 모달 -->
+    <!-- ========================================== -->
+    <div id="edit-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-900/50 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <!-- 모달 헤더 -->
+            <div class="px-6 py-4 border-b border-stone-100 flex items-center justify-between bg-stone-50/50 shrink-0">
+                <div>
+                    <h3 class="text-lg font-extrabold text-stone-900">식단 기록하기</h3>
+                    <p id="edit-modal-date-label" class="text-xs font-semibold text-brand-600 mt-0.5"></p>
+                </div>
+                <button onclick="closeEditModal()" class="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- 모달 입력 폼 -->
+            <form id="edit-meal-form" onsubmit="saveMealForm(event)" class="flex flex-col flex-1 overflow-hidden">
+                <div class="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
+                    <input type="hidden" id="edit-date-input">
+
+                    <!-- 아침 입력 섹션 -->
+                    <div class="p-4 rounded-2xl bg-stone-50/80 border border-stone-200/70 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="flex items-center gap-2 text-sm font-extrabold text-stone-800">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                아침 식단
+                            </span>
+                            <!-- 코스 개수 선택 토글 -->
+                            <div class="inline-flex bg-stone-200/70 p-0.5 rounded-xl text-[11px] font-bold">
+                                <button type="button" id="btn-breakfast-c1" onclick="setModalCourseCount('breakfast', 1)" class="px-2.5 py-1 rounded-lg transition-all">1개 코스</button>
+                                <button type="button" id="btn-breakfast-c2" onclick="setModalCourseCount('breakfast', 2)" class="px-2.5 py-1 rounded-lg transition-all">2개 코스</button>
+                            </div>
+                        </div>
+
+                        <!-- 코스 1: 한식사계 -->
+                        <div class="space-y-2 bg-white p-3 rounded-xl border border-stone-200/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" id="input-breakfast-c1-name" value="한식사계" placeholder="코스명 입력" class="w-32 sm:w-36 px-2.5 py-1 text-xs font-extrabold text-amber-700 bg-amber-50 border border-amber-200/70 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition-all">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" id="input-breakfast-c1-kcal" min="0" max="9999" placeholder="열량" class="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                    <span class="text-[11px] font-bold text-stone-400">kcal</span>
+                                </div>
+                            </div>
+                            <textarea id="input-breakfast-c1-menu" rows="2" placeholder="예: 현미밥, 소고기 미역국, 계란말이, 배추김치" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition-all resize-none"></textarea>
+                        </div>
+
+                        <!-- 코스 2: 별미공방 -->
+                        <div id="wrap-breakfast-c2" class="hidden space-y-2 bg-white p-3 rounded-xl border border-stone-200/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" id="input-breakfast-c2-name" value="별미공방" placeholder="코스명 입력" class="w-32 sm:w-36 px-2.5 py-1 text-xs font-extrabold text-brand-700 bg-brand-50 border border-brand-200/70 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-all">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" id="input-breakfast-c2-kcal" min="0" max="9999" placeholder="열량" class="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400">
+                                    <span class="text-[11px] font-bold text-stone-400">kcal</span>
+                                </div>
+                            </div>
+                            <textarea id="input-breakfast-c2-menu" rows="2" placeholder="예: 통밀 토스트, 스크램블 에그, 샐러드, 우유" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-all resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 점심 입력 섹션 -->
+                    <div class="p-4 rounded-2xl bg-stone-50/80 border border-stone-200/70 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="flex items-center gap-2 text-sm font-extrabold text-stone-800">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                점심 식단
+                            </span>
+                            <div class="inline-flex bg-stone-200/70 p-0.5 rounded-xl text-[11px] font-bold">
+                                <button type="button" id="btn-lunch-c1" onclick="setModalCourseCount('lunch', 1)" class="px-2.5 py-1 rounded-lg transition-all">1개 코스</button>
+                                <button type="button" id="btn-lunch-c2" onclick="setModalCourseCount('lunch', 2)" class="px-2.5 py-1 rounded-lg transition-all">2개 코스</button>
+                            </div>
+                        </div>
+
+                        <!-- 코스 1: 한식사계 -->
+                        <div class="space-y-2 bg-white p-3 rounded-xl border border-stone-200/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" id="input-lunch-c1-name" value="한식사계" placeholder="코스명 입력" class="w-32 sm:w-36 px-2.5 py-1 text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" id="input-lunch-c1-kcal" min="0" max="9999" placeholder="열량" class="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <span class="text-[11px] font-bold text-stone-400">kcal</span>
+                                </div>
+                            </div>
+                            <textarea id="input-lunch-c1-menu" rows="2" placeholder="예: 제육볶음, 상추쌈, 우렁된장찌개, 잡곡밥" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all resize-none"></textarea>
+                        </div>
+
+                        <!-- 코스 2: 별미공방 -->
+                        <div id="wrap-lunch-c2" class="hidden space-y-2 bg-white p-3 rounded-xl border border-stone-200/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" id="input-lunch-c2-name" value="별미공방" placeholder="코스명 입력" class="w-32 sm:w-36 px-2.5 py-1 text-xs font-extrabold text-brand-700 bg-brand-50 border border-brand-200/70 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-all">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" id="input-lunch-c2-kcal" min="0" max="9999" placeholder="열량" class="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400">
+                                    <span class="text-[11px] font-bold text-stone-400">kcal</span>
+                                </div>
+                            </div>
+                            <textarea id="input-lunch-c2-menu" rows="2" placeholder="예: 등심 돈까스, 양배추 샐러드, 우동국물, 단무지" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-all resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 저녁 입력 섹션 -->
+                    <div class="p-4 rounded-2xl bg-stone-50/80 border border-stone-200/70 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="flex items-center gap-2 text-sm font-extrabold text-stone-800">
+                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                                저녁 식단
+                            </span>
+                            <div class="inline-flex bg-stone-200/70 p-0.5 rounded-xl text-[11px] font-bold">
+                                <button type="button" id="btn-dinner-c1" onclick="setModalCourseCount('dinner', 1)" class="px-2.5 py-1 rounded-lg transition-all">1개 코스</button>
+                                <button type="button" id="btn-dinner-c2" onclick="setModalCourseCount('dinner', 2)" class="px-2.5 py-1 rounded-lg transition-all">2개 코스</button>
+                            </div>
+                        </div>
+
+                        <!-- 코스 1: 한식사계 -->
+                        <div class="space-y-2 bg-white p-3 rounded-xl border border-stone-200/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" id="input-dinner-c1-name" value="한식사계" placeholder="코스명 입력" class="w-32 sm:w-36 px-2.5 py-1 text-xs font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" id="input-dinner-c1-kcal" min="0" max="9999" placeholder="열량" class="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <span class="text-[11px] font-bold text-stone-400">kcal</span>
+                                </div>
+                            </div>
+                            <textarea id="input-dinner-c1-menu" rows="2" placeholder="예: 김치찌개, 고등어구이, 시금치나물, 흑미밥" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all resize-none"></textarea>
+                        </div>
+
+                        <!-- 코스 2: 별미공방 -->
+                        <div id="wrap-dinner-c2" class="hidden space-y-2 bg-white p-3 rounded-xl border border-stone-200/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" id="input-dinner-c2-name" value="별미공방" placeholder="코스명 입력" class="w-32 sm:w-36 px-2.5 py-1 text-xs font-extrabold text-brand-700 bg-brand-50 border border-brand-200/70 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-all">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" id="input-dinner-c2-kcal" min="0" max="9999" placeholder="열량" class="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400">
+                                    <span class="text-[11px] font-bold text-stone-400">kcal</span>
+                                </div>
+                            </div>
+                            <textarea id="input-dinner-c2-menu" rows="2" placeholder="예: 닭가슴살 샐러드, 군고구마, 그릭요거트" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-all resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 오늘의 메모 입력 -->
+                    <div class="space-y-1.5">
+                        <label for="input-memo" class="text-xs font-extrabold text-stone-700">오늘의 메모 (선택)</label>
+                        <input type="text" id="input-memo" placeholder="예: 물 2L 마시기, 점심 특식 데이" class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-all">
+                    </div>
+                </div>
+
+                <!-- 모달 하단 액션 버튼 -->
+                <div class="px-6 py-4 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2 shrink-0">
+                    <button type="button" onclick="clearCurrentModalInputs()" class="px-4 py-2.5 text-xs font-bold text-stone-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                        비우기
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeEditModal()" class="px-4 py-2.5 bg-stone-200/80 hover:bg-stone-200 text-stone-700 text-sm font-bold rounded-2xl transition-colors">
+                            취소
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold rounded-2xl shadow-md shadow-brand-500/20 transition-all active:scale-95">
+                            저장하기
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 설정 및 관리자 모드 모달 -->
+    <!-- ========================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+            <!-- 모달 헤더 -->
+            <div class="px-6 py-4 border-b border-stone-100 flex items-center justify-between bg-stone-50/50">
+                <div>
+                    <h3 class="text-lg font-extrabold text-stone-900">설정 및 관리자</h3>
+                    <p class="text-xs font-medium text-stone-500 mt-0.5">관리자 인증 및 식단 데이터 관리</p>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <!-- 관리자 모드 인증 섹션 -->
+                <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold text-stone-800">관리자 모드</span>
+                        <span id="admin-status-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-stone-200 text-stone-600">일반 보기</span>
+                    </div>
+
+                    <!-- 비인증 시: 관리자 코드 입력 폼 -->
+                    <form id="admin-login-box" onsubmit="verifyAdminCode(event)" class="space-y-2.5">
+                        <p class="text-xs text-stone-500 leading-relaxed">
+                            식단 입력 및 수정은 관리자만 이용할 수 있습니다. 관리자 코드를 입력해 주세요.
+                        </p>
+                        <div class="flex gap-2">
+                            <input type="password" id="admin-code-input" placeholder="관리자 코드 입력" autocomplete="off" class="flex-1 px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400">
+                            <button type="submit" class="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl transition-colors shrink-0">
+                                확인
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 인증 시: 관리자 활성화 안내 및 로그아웃 -->
+                    <div id="admin-active-box" class="hidden space-y-2.5">
+                        <p class="text-xs text-emerald-700 font-medium leading-relaxed">
+                            관리자 권한이 활성화되었습니다. 일간·주간·한달 식단표에서 식단을 자유롭게 입력하고 수정할 수 있습니다.
+                        </p>
+                        <button type="button" onclick="logoutAdmin()" class="w-full py-2.5 bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold rounded-xl transition-colors">
+                            관리자 모드 해제 (학생 보기로 전환)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 관리자 전용 데이터 관리 도구 -->
+                <div id="admin-tools-section" class="hidden space-y-3">
+                    <p class="text-xs text-stone-500 leading-relaxed bg-brand-50/70 p-3.5 rounded-2xl border border-brand-100">
+                        식단을 수정한 뒤 아래 <strong>식단 백업 (JSON 저장)</strong>으로 내려받은 파일을 GitHub 저장소에 <strong>meals.json</strong> 이름으로 올리면 학생들에게도 최신 식단이 자동 반영됩니다.
+                    </p>
+
+                    <!-- JSON 내보내기 -->
+                    <button onclick="exportData()" class="w-full flex items-center justify-between px-4 py-3.5 bg-stone-50 hover:bg-stone-100 rounded-2xl border border-stone-200/80 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            </span>
+                            <div class="text-left">
+                                <div class="text-sm font-bold text-stone-800">식단 백업 / 배포용 JSON 저장</div>
+                                <div class="text-[11px] text-stone-500">현재 식단표를 meals.json 파일로 다운로드</div>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <!-- JSON 불러오기 -->
+                    <label class="w-full flex items-center justify-between px-4 py-3.5 bg-stone-50 hover:bg-stone-100 rounded-2xl border border-stone-200/80 transition-colors cursor-pointer">
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                            </span>
+                            <div class="text-left">
+                                <div class="text-sm font-bold text-stone-800">식단 복원 (JSON 불러오기)</div>
+                                <div class="text-[11px] text-stone-500">백업해 둔 식단 파일 적용</div>
+                            </div>
+                        </div>
+                        <input type="file" id="import-file-input" accept=".json" onchange="importData(event)" class="hidden">
+                        <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </label>
+
+                    <!-- 샘플 데이터 채우기 -->
+                    <button onclick="askConfirmation('sample')" class="w-full flex items-center justify-between px-4 py-3.5 bg-stone-50 hover:bg-amber-50 rounded-2xl border border-stone-200/80 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                            </span>
+                            <div class="text-left">
+                                <div class="text-sm font-bold text-stone-800">샘플 식단 채우기</div>
+                                <div class="text-[11px] text-stone-500">이번 주·이번 달 예시 식단 추가</div>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <!-- 전체 초기화 -->
+                    <button onclick="askConfirmation('reset')" class="w-full flex items-center justify-between px-4 py-3.5 bg-stone-50 hover:bg-rose-50 rounded-2xl border border-stone-200/80 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </span>
+                            <div class="text-left">
+                                <div class="text-sm font-bold text-rose-600">전체 데이터 초기화</div>
+                                <div class="text-[11px] text-stone-500">저장된 모든 식단 삭제</div>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 커스텀 확인 모달 (confirm() 대체) -->
+    <!-- ========================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-stone-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center space-y-4">
+            <h4 id="confirm-title" class="text-base font-extrabold text-stone-900"></h4>
+            <p id="confirm-message" class="text-xs text-stone-500 leading-relaxed"></p>
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-bold rounded-2xl transition-colors">취소</button>
+                <button id="confirm-action-btn" class="flex-1 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold rounded-2xl transition-colors">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 토스트 알림 (alert() 대체) -->
+    <!-- ========================================== -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
+        <div id="toast-message" class="px-5 py-3 bg-stone-900/95 text-white text-sm font-semibold rounded-2xl shadow-xl flex items-center gap-2 whitespace-nowrap">
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 애플리케이션 스크립트 -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // 1. 상수 및 상태 관리
+        // ==========================================
+        const STORAGE_KEY = 'bapdoli_meal_planner_v1';
+        const ADMIN_STORAGE_KEY = 'bapdoli_admin_auth_v1';
+        // 관리자 코드 설정
+        const ADMIN_CODE = '0719';
+        const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+        // 오늘 날짜 문자열 (YYYY-MM-DD)
+        const TODAY_STR = formatDate(new Date());
+
+        // 현재 앱 상태
+        let isAdmin = false;
+        let currentView = 'daily'; // 'daily' | 'weekly' | 'monthly'
+        let selectedDateStr = TODAY_STR; // 현재 선택된 날짜
+        let calendarYear = new Date().getFullYear();
+        let calendarMonth = new Date().getMonth(); // 0 ~ 11
+        let mealData = {}; // { "YYYY-MM-DD": { breakfast: SlotObj, lunch: SlotObj, dinner: SlotObj, memo: "" } }
+        let modalCourseCounts = { breakfast: 1, lunch: 2, dinner: 2 };
+        let toastTimer = null;
+
+        // ==========================================
+        // 1-2. 관리자 권한 관리
+        // ==========================================
+        function loadAdminState() {
+            try {
+                isAdmin = localStorage.getItem(ADMIN_STORAGE_KEY) === 'true';
+            } catch (err) {
+                isAdmin = false;
+            }
+        }
+
+        function updateAdminUI() {
+            const adminBadge = document.getElementById('admin-badge');
+            const dailyEditBtn = document.getElementById('daily-edit-btn');
+            const statusPill = document.getElementById('admin-status-pill');
+            const loginBox = document.getElementById('admin-login-box');
+            const activeBox = document.getElementById('admin-active-box');
+            const toolsSection = document.getElementById('admin-tools-section');
+
+            if (isAdmin) {
+                adminBadge.classList.remove('hidden');
+                dailyEditBtn.classList.remove('hidden');
+                statusPill.textContent = '관리자 활성';
+                statusPill.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-700';
+                loginBox.classList.add('hidden');
+                activeBox.classList.remove('hidden');
+                toolsSection.classList.remove('hidden');
+            } else {
+                adminBadge.classList.add('hidden');
+                dailyEditBtn.classList.add('hidden');
+                statusPill.textContent = '일반 보기';
+                statusPill.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-stone-200 text-stone-600';
+                loginBox.classList.remove('hidden');
+                activeBox.classList.add('hidden');
+                toolsSection.classList.add('hidden');
+            }
+        }
+
+        function verifyAdminCode(event) {
+            event.preventDefault();
+            const inputEl = document.getElementById('admin-code-input');
+            const entered = inputEl.value.trim();
+
+            if (entered === ADMIN_CODE) {
+                isAdmin = true;
+                try {
+                    localStorage.setItem(ADMIN_STORAGE_KEY, 'true');
+                } catch (err) {}
+                inputEl.value = '';
+                updateAdminUI();
+                renderCurrentView();
+                showToast('관리자 모드가 활성화되었습니다!');
+            } else {
+                inputEl.value = '';
+                inputEl.focus();
+                showToast('관리자 코드가 올바르지 않습니다.');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdmin = false;
+            try {
+                localStorage.removeItem(ADMIN_STORAGE_KEY);
+            } catch (err) {}
+            updateAdminUI();
+            renderCurrentView();
+            closeSettingsModal();
+            showToast('관리자 모드가 해제되었습니다.');
+        }
+
+        // ==========================================
+        // 2. 날짜 및 데이터 정규화 유틸리티 함수
+        // ==========================================
+        function createEmptySlot(courseCount = 1) {
+            return {
+                courseCount,
+                course1: { name: '한식사계', menu: '', kcal: '' },
+                course2: { name: '별미공방', menu: '', kcal: '' }
+            };
+        }
+
+        // 기존 문자열 데이터나 불완전한 데이터를 새 코스 객체 구조로 안전하게 변환
+        function normalizeMealSlot(slot) {
+            if (!slot) return createEmptySlot(1);
+            if (typeof slot === 'string') {
+                return {
+                    courseCount: 1,
+                    course1: { name: '한식사계', menu: slot.trim(), kcal: '' },
+                    course2: { name: '별미공방', menu: '', kcal: '' }
+                };
+            }
+            const c1Name = slot.course1 && slot.course1.name && String(slot.course1.name).trim()
+                ? String(slot.course1.name).trim()
+                : '한식사계';
+            const c1Menu = slot.course1 && slot.course1.menu ? String(slot.course1.menu).trim() : '';
+            const c1Kcal = slot.course1 && slot.course1.kcal !== undefined ? String(slot.course1.kcal).trim() : '';
+            const c2Name = slot.course2 && slot.course2.name && String(slot.course2.name).trim()
+                ? String(slot.course2.name).trim()
+                : '별미공방';
+            const c2Menu = slot.course2 && slot.course2.menu ? String(slot.course2.menu).trim() : '';
+            const c2Kcal = slot.course2 && slot.course2.kcal !== undefined ? String(slot.course2.kcal).trim() : '';
+            const count = slot.courseCount === 2 ? 2 : 1;
+
+            return {
+                courseCount: count,
+                course1: { name: c1Name, menu: c1Menu, kcal: c1Kcal },
+                course2: { name: c2Name, menu: c2Menu, kcal: c2Kcal }
+            };
+        }
+
+        function getNormalizedDayMeal(dateStr) {
+            const raw = mealData[dateStr] || {};
+            return {
+                breakfast: normalizeMealSlot(raw.breakfast),
+                lunch: normalizeMealSlot(raw.lunch),
+                dinner: normalizeMealSlot(raw.dinner),
+                memo: raw.memo ? String(raw.memo) : ''
+            };
+        }
+
+        function hasSlotContent(slot) {
+            const s = normalizeMealSlot(slot);
+            if (s.course1.menu) return true;
+            if (s.courseCount === 2 && s.course2.menu) return true;
+            return false;
+        }
+
+        function formatDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseDate(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function addDays(dateStr, days) {
+            const date = parseDate(dateStr);
+            date.setDate(date.getDate() + days);
+            return formatDate(date);
+        }
+
+        // 해당 날짜가 속한 주의 월요일 날짜 반환 (주간 식단표 기준: 월~일)
+        function getMondayOfWeek(dateStr) {
+            const date = parseDate(dateStr);
+            const day = date.getDay(); // 0(일) ~ 6(토)
+            const diff = day === 0 ? -6 : 1 - day;
+            date.setDate(date.getDate() + diff);
+            return formatDate(date);
+        }
+
+        function formatKoreanDate(dateStr) {
+            const d = parseDate(dateStr);
+            return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${DAY_NAMES[d.getDay()]})`;
+        }
+
+        // 메뉴 텍스트를 배열로 깔끔하게 분리 (쉼표, 줄바꿈 기준)
+        function splitMenuItems(text) {
+            if (!text || !text.trim()) return [];
+            return text
+                .split(/[\n,]+/)
+                .map(item => item.trim())
+                .filter(item => item.length > 0);
+        }
+
+        // ==========================================
+        // 3. localStorage 로드 / 저장 및 샘플 데이터
+        // ==========================================
+        async function syncPublishedMeals() {
+            // GitHub Pages 같은 경로에 meals.json이 배포되어 있다면 자동으로 불러옴
+            try {
+                const response = await fetch('./meals.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!response.ok) return;
+                const published = await response.json();
+                if (published && typeof published === 'object' && !Array.isArray(published)) {
+                    // 일반 학생은 항상 배포된 최신 식단을 표시, 관리자는 로컬 데이터가 없을 때만 적용
+                    if (!isAdmin || Object.keys(mealData).length === 0) {
+                        mealData = published;
+                        saveMealData();
+                        renderCurrentView();
+                    }
+                }
+            } catch (err) {
+                // meals.json 파일이 없는 로컬/미리보기 환경에서는 조용히 무시
+            }
+        }
+
+        function loadMealData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    mealData = JSON.parse(raw);
+                } else {
+                    // 첫 방문 시 앱을 바로 체험할 수 있도록 샘플 데이터 생성
+                    seedSampleData();
+                }
+            } catch (err) {
+                console.error('데이터 불러오기 오류:', err);
+                mealData = {};
+            }
+        }
+
+        function saveMealData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(mealData));
+            } catch (err) {
+                console.error('데이터 저장 오류:', err);
+                showToast('저장 공간이 부족하거나 오류가 발생했습니다.');
+            }
+        }
+
+        function seedSampleData() {
+            const sampleTemplates = [
+                {
+                    breakfast: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '현미밥, 소고기 미역국, 계란말이, 배추김치', kcal: '580' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    lunch: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '제육볶음, 상추쌈, 우렁된장찌개, 잡곡밥, 깍두기', kcal: '760' },
+                        course2: { name: '별미공방', menu: '등심 돈까스, 양배추 샐러드, 우동국물, 단무지', kcal: '840' }
+                    },
+                    dinner: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '김치찌개, 고등어구이, 시금치나물, 흑미밥', kcal: '690' },
+                        course2: { name: '별미공방', menu: '닭가슴살 샐러드, 군고구마, 그릭요거트', kcal: '490' }
+                    },
+                    memo: '물 2L 챙겨 마시기'
+                },
+                {
+                    breakfast: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '잡곡밥, 콩나물국, 두부조림, 멸치볶음', kcal: '540' },
+                        course2: { name: '별미공방', menu: '통밀 토스트, 스크램블 에그, 방울토마토, 우유', kcal: '510' }
+                    },
+                    lunch: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '산채비빔밥, 계란후라이, 맑은 무국, 열무김치', kcal: '680' },
+                        course2: { name: '별미공방', menu: '크림 파스타, 마늘빵, 피클, 리코타 샐러드', kcal: '790' }
+                    },
+                    dinner: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '소고기 뭇국, 잡곡밥, 잡채, 배추겉절이', kcal: '710' },
+                        course2: { name: '별미공방', menu: '연어 포케, 현미밥, 미소된장국', kcal: '590' }
+                    },
+                    memo: '점심 별미공방 인기 메뉴!'
+                },
+                {
+                    breakfast: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '전복죽, 장조림, 동치미, 오징어채 볶음', kcal: '480' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    lunch: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '순두부찌개, 떡갈비, 어묵볶음, 잡곡밥', kcal: '740' },
+                        course2: { name: '별미공방', menu: '치킨 가라아게 카레라이스, 장국, 락교', kcal: '820' }
+                    },
+                    dinner: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '닭갈비, 쌈무, 미역냉국, 흑미밥, 배추김치', kcal: '720' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    memo: '운동 후 단백질 보충!'
+                },
+                {
+                    breakfast: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '누룽지, 소고기 장조림, 계란찜, 깍두기', kcal: '460' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    lunch: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '된장찌개, 삼겹살 구이, 파절이, 잡곡밥', kcal: '810' },
+                        course2: { name: '별미공방', menu: '해물 짬뽕, 미니 탕수육, 단무지', kcal: '880' }
+                    },
+                    dinner: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '부대찌개, 라면사리, 콩나물무침, 흰쌀밥', kcal: '780' },
+                        course2: { name: '별미공방', menu: '훈제오리 샐러드, 단호박 스프, 모닝빵', kcal: '560' }
+                    },
+                    memo: ''
+                },
+                {
+                    breakfast: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '북엇국, 잡곡밥, 김구이, 배추김치', kcal: '520' },
+                        course2: { name: '별미공방', menu: '베이글, 크림치즈, 사과, 따뜻한 아메리카노', kcal: '470' }
+                    },
+                    lunch: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '오징어볶음, 계란국, 숙주나물, 흑미밥', kcal: '690' },
+                        course2: { name: '별미공방', menu: '소고기 쌀국수, 짜조, 양파절임', kcal: '640' }
+                    },
+                    dinner: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '설렁탕, 소면사리, 섞박지, 공기밥', kcal: '730' },
+                        course2: { name: '별미공방', menu: '김치볶음밥, 반숙 계란후라이, 유부된장국', kcal: '670' }
+                    },
+                    memo: '불금 특식 데이'
+                },
+                {
+                    breakfast: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '시래기 된장국, 현미밥, 깻잎장아찌, 김치', kcal: '500' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    lunch: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '갈비탕, 잡곡밥, 도토리묵 무침, 깍두기', kcal: '770' },
+                        course2: { name: '별미공방', menu: '수제 함박스테이크, 감자튀김, 콘샐러드', kcal: '850' }
+                    },
+                    dinner: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '해물파전, 잔치국수, 배추겉절이', kcal: '680' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    memo: '주말 식단 여유롭게'
+                },
+                {
+                    breakfast: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '소고기 야채죽, 물김치, 멸치견과류볶음', kcal: '450' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    lunch: {
+                        courseCount: 2,
+                        course1: { name: '한식사계', menu: '안동찜닭, 당면사리, 동치미, 잡곡밥', kcal: '790' },
+                        course2: { name: '별미공방', menu: '로제 떡볶이, 모듬튀김, 주먹밥, 어묵국', kcal: '860' }
+                    },
+                    dinner: {
+                        courseCount: 1,
+                        course1: { name: '한식사계', menu: '청국장찌개, 보리밥, 무생채, 열무김치', kcal: '630' },
+                        course2: { name: '별미공방', menu: '', kcal: '' }
+                    },
+                    memo: '다음 주 식단 미리 확인하기'
+                }
+            ];
+
+            // 오늘을 기준으로 앞뒤 10일 정도 샘플 식단 채우기
+            const monday = getMondayOfWeek(TODAY_STR);
+            for (let i = -3; i < 11; i++) {
+                const targetDate = addDays(monday, i);
+                const template = sampleTemplates[((i % 7) + 7) % 7];
+                if (!mealData[targetDate]) {
+                    mealData[targetDate] = JSON.parse(JSON.stringify(template));
+                }
+            }
+            saveMealData();
+        }
+
+        // ==========================================
+        // 4. 뷰 전환 및 네비게이션
+        // ==========================================
+        function switchView(view) {
+            currentView = view;
+
+            // 섹션 표시 전환
+            ['daily', 'weekly', 'monthly'].forEach(v => {
+                const section = document.getElementById(`view-${v}`);
+                const deskTab = document.getElementById(`desk-tab-${v}`);
+                const mobTab = document.getElementById(`mob-tab-${v}`);
+
+                if (v === view) {
+                    section.classList.remove('hidden');
+                    deskTab.className = 'px-4 py-2 rounded-xl text-sm font-bold bg-white text-brand-600 shadow-sm transition-all';
+                    mobTab.className = 'flex flex-col items-center justify-center py-2 rounded-2xl bg-brand-50 text-brand-600 transition-all';
+                } else {
+                    section.classList.add('hidden');
+                    deskTab.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-stone-500 hover:text-stone-800 transition-all';
+                    mobTab.className = 'flex flex-col items-center justify-center py-2 rounded-2xl text-stone-400 hover:text-stone-700 transition-all';
+                }
+            });
+
+            // 월간 뷰 진입 시 선택된 날짜의 년/월로 달력 동기화
+            if (view === 'monthly') {
+                const d = parseDate(selectedDateStr);
+                calendarYear = d.getFullYear();
+                calendarMonth = d.getMonth();
+            }
+
+            renderCurrentView();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderCurrentView() {
+            if (currentView === 'daily') renderDailyView();
+            else if (currentView === 'weekly') renderWeeklyView();
+            else if (currentView === 'monthly') renderMonthlyView();
+        }
+
+        function goToToday() {
+            selectedDateStr = TODAY_STR;
+            const today = new Date();
+            calendarYear = today.getFullYear();
+            calendarMonth = today.getMonth();
+            renderCurrentView();
+            showToast('오늘 날짜로 이동했습니다.');
+        }
+
+        function changeDay(offset) {
+            selectedDateStr = addDays(selectedDateStr, offset);
+            renderDailyView();
+        }
+
+        function selectDateAndRender(dateStr) {
+            selectedDateStr = dateStr;
+            renderCurrentView();
+        }
+
+        function changeWeek(offsetWeeks) {
+            selectedDateStr = addDays(selectedDateStr, offsetWeeks * 7);
+            renderWeeklyView();
+        }
+
+        function changeMonth(offsetMonths) {
+            calendarMonth += offsetMonths;
+            if (calendarMonth > 11) {
+                calendarMonth = 0;
+                calendarYear++;
+            } else if (calendarMonth < 0) {
+                calendarMonth = 11;
+                calendarYear--;
+            }
+            renderMonthlyView();
+        }
+
+        // ==========================================
+        // 5. 일간 식단 뷰 렌더링
+        // ==========================================
+        function renderDailyView() {
+            const d = parseDate(selectedDateStr);
+            const dayName = DAY_NAMES[d.getDay()];
+
+            document.getElementById('daily-date-title').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${dayName})`;
+            document.getElementById('daily-date-sub').textContent = `${d.getFullYear()}년 식단표`;
+
+            const todayBadge = document.getElementById('daily-today-badge');
+            if (selectedDateStr === TODAY_STR) {
+                todayBadge.classList.remove('hidden');
+            } else {
+                todayBadge.classList.add('hidden');
+            }
+
+            // 1) 상단 미니 주간 바 렌더링
+            const stripEl = document.getElementById('daily-week-strip');
+            const monday = getMondayOfWeek(selectedDateStr);
+            let stripHtml = '';
+
+            for (let i = 0; i < 7; i++) {
+                const curStr = addDays(monday, i);
+                const curDate = parseDate(curStr);
+                const isSelected = curStr === selectedDateStr;
+                const isToday = curStr === TODAY_STR;
+                const dayMeal = getNormalizedDayMeal(curStr);
+                const hasAny = hasSlotContent(dayMeal.breakfast) || hasSlotContent(dayMeal.lunch) || hasSlotContent(dayMeal.dinner);
+
+                const dayColor = i === 5 ? 'text-blue-500' : i === 6 ? 'text-rose-500' : 'text-stone-400';
+
+                stripHtml += `
+                    <button onclick="selectDateAndRender('${curStr}')" class="flex flex-col items-center py-2 rounded-2xl transition-all active:scale-95 ${
+                        isSelected
+                            ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
+                            : isToday
+                                ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                                : 'hover:bg-stone-100 text-stone-700'
+                    }">
+                        <span class="text-[11px] font-semibold ${isSelected ? 'text-brand-100' : dayColor}">${DAY_NAMES[curDate.getDay()]}</span>
+                        <span class="text-sm font-extrabold mt-0.5">${curDate.getDate()}</span>
+                        <span class="w-1.5 h-1.5 rounded-full mt-1 ${
+                            hasAny
+                                ? (isSelected ? 'bg-white' : 'bg-brand-400')
+                                : 'bg-transparent'
+                        }"></span>
+                    </button>
+                `;
+            }
+            stripEl.innerHTML = stripHtml;
+
+            // 2) 아침 / 점심 / 저녁 카드 렌더링 (코스별 + 칼로리 표시)
+            const meal = getNormalizedDayMeal(selectedDateStr);
+            const container = document.getElementById('daily-meals-container');
+
+            const mealConfigs = [
+                {
+                    key: 'breakfast',
+                    title: '아침',
+                    time: '07:00 - 09:00',
+                    badgeBg: 'bg-amber-100 text-amber-700',
+                    c1Badge: 'bg-amber-50 text-amber-700 border-amber-200/70',
+                    dotColor: 'bg-amber-400',
+                    borderHover: 'hover:border-amber-300',
+                    icon: `<svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>`
+                },
+                {
+                    key: 'lunch',
+                    title: '점심',
+                    time: '12:00 - 13:30',
+                    badgeBg: 'bg-emerald-100 text-emerald-700',
+                    c1Badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+                    dotColor: 'bg-emerald-500',
+                    borderHover: 'hover:border-emerald-300',
+                    icon: `<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+                },
+                {
+                    key: 'dinner',
+                    title: '저녁',
+                    time: '18:00 - 20:00',
+                    badgeBg: 'bg-indigo-100 text-indigo-700',
+                    c1Badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+                    dotColor: 'bg-indigo-500',
+                    borderHover: 'hover:border-indigo-300',
+                    icon: `<svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>`
+                }
+            ];
+
+            let cardsHtml = mealConfigs.map(cfg => {
+                const slot = meal[cfg.key];
+                const hasAny = hasSlotContent(slot);
+                const c1Items = splitMenuItems(slot.course1.menu);
+                const c2Items = splitMenuItems(slot.course2.menu);
+
+                const renderCourseBox = (courseName, items, kcal, badgeClass, dotClass) => `
+                    <div class="rounded-2xl bg-stone-50/80 border border-stone-100 p-3.5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-lg border ${badgeClass}">${escapeHtml(courseName)}</span>
+                                ${slot.courseCount === 1 ? '<span class="text-[10px] font-semibold text-stone-400">단일 코스</span>' : ''}
+                            </div>
+                            ${items.length > 0 ? `
+                                <ul class="space-y-1.5">
+                                    ${items.map(item => `
+                                        <li class="flex items-start gap-2 text-sm font-medium text-stone-700">
+                                            <span class="w-1.5 h-1.5 rounded-full ${dotClass} mt-1.5 shrink-0"></span>
+                                            <span class="leading-snug">${escapeHtml(item)}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            ` : `
+                                <p class="text-xs text-stone-400 py-2">미등록</p>
+                            `}
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-stone-200/60 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-stone-400">열량</span>
+                            <span class="inline-flex items-center gap-1 text-xs font-extrabold ${kcal ? 'text-stone-700' : 'text-stone-400'}">
+                                ${kcal ? `${Number(kcal).toLocaleString()} kcal` : '미입력'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+
+                return `
+                    <div ${isAdmin ? `onclick="openEditModal('${selectedDateStr}', '${cfg.key}')"` : ''} class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/70 ${isAdmin ? `${cfg.borderHover} cursor-pointer` : ''} transition-all flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-10 h-10 rounded-2xl ${cfg.badgeBg} flex items-center justify-center">
+                                        ${cfg.icon}
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-1.5">
+                                            <h3 class="text-base font-extrabold text-stone-900">${cfg.title}</h3>
+                                            ${hasAny ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-500">${slot.courseCount}코스</span>` : ''}
+                                        </div>
+                                        <p class="text-[11px] font-medium text-stone-400">${cfg.time}</p>
+                                    </div>
+                                </div>
+                                ${isAdmin ? `<span class="text-xs font-semibold text-stone-400 group-hover:text-brand-500 transition-colors">수정</span>` : ''}
+                            </div>
+
+                            ${hasAny ? `
+                                <div class="space-y-3">
+                                    ${renderCourseBox(slot.course1.name || '한식사계', c1Items, slot.course1.kcal, cfg.c1Badge, cfg.dotColor)}
+                                    ${slot.courseCount === 2 ? renderCourseBox(slot.course2.name || '별미공방', c2Items, slot.course2.kcal, 'bg-brand-50 text-brand-700 border-brand-200/70', 'bg-brand-500') : ''}
+                                </div>
+                            ` : `
+                                <div class="py-8 text-center rounded-2xl bg-stone-50 border border-dashed border-stone-200">
+                                    <p class="text-xs font-medium text-stone-400">등록된 ${cfg.title} 식단이 없어요</p>
+                                    ${isAdmin ? `<p class="text-[11px] font-bold text-brand-500 mt-1">+ 눌러서 추가하기</p>` : ''}
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 오늘의 메모가 있으면 하단에 표시
+            if (meal.memo && meal.memo.trim()) {
+                cardsHtml += `
+                    <div ${isAdmin ? `onclick="openEditModal('${selectedDateStr}')"` : ''} class="md:col-span-3 bg-brand-50/70 border border-brand-200/70 rounded-3xl p-4 flex items-center gap-3 ${isAdmin ? 'cursor-pointer hover:bg-brand-50 transition-colors' : ''}">
+                        <span class="px-2.5 py-1 bg-brand-500 text-white text-xs font-bold rounded-xl shrink-0">메모</span>
+                        <p class="text-sm font-semibold text-stone-700">${escapeHtml(meal.memo)}</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = cardsHtml;
+        }
+
+        // ==========================================
+        // 6. 주간 식단표 뷰 렌더링
+        // ==========================================
+        function renderWeeklyView() {
+            const monday = getMondayOfWeek(selectedDateStr);
+            const sunday = addDays(monday, 6);
+            const monD = parseDate(monday);
+            const sunD = parseDate(sunday);
+
+            document.getElementById('weekly-range-title').textContent =
+                `${monD.getMonth() + 1}월 ${monD.getDate()}일 (월) ~ ${sunD.getMonth() + 1}월 ${sunD.getDate()}일 (일)`;
+            document.getElementById('weekly-range-sub').textContent = isAdmin
+                ? '날짜를 누르면 식단을 수정할 수 있어요'
+                : '날짜를 누르면 해당 날짜의 상세 식단을 볼 수 있어요';
+
+            const container = document.getElementById('weekly-list-container');
+            let html = '';
+
+            for (let i = 0; i < 7; i++) {
+                const curStr = addDays(monday, i);
+                const curD = parseDate(curStr);
+                const isToday = curStr === TODAY_STR;
+                const meal = getNormalizedDayMeal(curStr);
+                const dayLabel = DAY_NAMES[curD.getDay()];
+
+                const dayBadgeClass = isToday
+                    ? 'bg-brand-500 text-white'
+                    : i === 5
+                        ? 'bg-blue-50 text-blue-600'
+                        : i === 6
+                            ? 'bg-rose-50 text-rose-600'
+                            : 'bg-stone-100 text-stone-700';
+
+                const rowClickAction = isAdmin
+                    ? `openEditModal('${curStr}')`
+                    : `selectedDateStr='${curStr}'; switchView('daily')`;
+
+                html += `
+                    <div onclick="${rowClickAction}" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border ${isToday ? 'border-brand-400 ring-2 ring-brand-100' : 'border-stone-200/70'} hover:border-brand-300 transition-all cursor-pointer">
+                        <div class="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5">
+                            <!-- 날짜 배지 -->
+                            <div class="flex sm:flex-col items-center justify-between sm:justify-center sm:w-16 shrink-0">
+                                <div class="flex sm:flex-col items-center gap-2 sm:gap-0.5">
+                                    <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${dayBadgeClass}">
+                                        ${curD.getMonth() + 1}/${curD.getDate()} (${dayLabel})
+                                    </span>
+                                    ${isToday ? '<span class="text-[10px] font-extrabold text-brand-600">TODAY</span>' : ''}
+                                </div>
+                                <span class="sm:hidden text-xs font-semibold text-stone-400">${isAdmin ? '수정 &rsaquo;' : '보기 &rsaquo;'}</span>
+                            </div>
+
+                            <!-- 아침/점심/저녁 3열 요약 -->
+                            <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                ${renderWeeklyMealPill('아침', 'bg-amber-400', meal.breakfast)}
+                                ${renderWeeklyMealPill('점심', 'bg-emerald-500', meal.lunch)}
+                                ${renderWeeklyMealPill('저녁', 'bg-indigo-500', meal.dinner)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderWeeklyMealPill(label, dotClass, slot) {
+            const s = normalizeMealSlot(slot);
+            const c1Items = splitMenuItems(s.course1.menu);
+            const c2Items = splitMenuItems(s.course2.menu);
+            const hasAny = hasSlotContent(s);
+
+            if (!hasAny) {
+                return `
+                    <div class="bg-stone-50 rounded-2xl p-3 border border-stone-100">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <span class="w-2 h-2 rounded-full ${dotClass}"></span>
+                            <span class="text-[11px] font-extrabold text-stone-500">${label}</span>
+                        </div>
+                        <p class="text-xs text-stone-400">미등록</p>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="bg-stone-50 rounded-2xl p-3 border border-stone-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${dotClass}"></span>
+                            <span class="text-[11px] font-extrabold text-stone-600">${label}</span>
+                        </div>
+                        <span class="text-[10px] font-bold text-stone-400">${s.courseCount}코스</span>
+                    </div>
+
+                    <!-- 코스 1 -->
+                    <div class="space-y-0.5">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-extrabold text-stone-500">${escapeHtml(s.course1.name || '한식사계')}</span>
+                            ${s.course1.kcal ? `<span class="text-[10px] font-bold text-stone-400">${Number(s.course1.kcal).toLocaleString()} kcal</span>` : ''}
+                        </div>
+                        <p class="text-xs font-medium ${c1Items.length ? 'text-stone-800' : 'text-stone-400'} leading-snug line-clamp-2">
+                            ${c1Items.length ? escapeHtml(c1Items.join(', ')) : '미등록'}
+                        </p>
+                    </div>
+
+                    <!-- 코스 2 (2개 코스일 때만) -->
+                    ${s.courseCount === 2 ? `
+                        <div class="pt-1.5 border-t border-stone-200/60 space-y-0.5">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[10px] font-extrabold text-brand-600">${escapeHtml(s.course2.name || '별미공방')}</span>
+                                ${s.course2.kcal ? `<span class="text-[10px] font-bold text-stone-400">${Number(s.course2.kcal).toLocaleString()} kcal</span>` : ''}
+                            </div>
+                            <p class="text-xs font-medium ${c2Items.length ? 'text-stone-800' : 'text-stone-400'} leading-snug line-clamp-2">
+                                ${c2Items.length ? escapeHtml(c2Items.join(', ')) : '미등록'}
+                            </p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 7. 한달 식단표 뷰 렌더링
+        // ==========================================
+        function renderMonthlyView() {
+            document.getElementById('monthly-title').textContent = `${calendarYear}년 ${calendarMonth + 1}월`;
+
+            const gridEl = document.getElementById('monthly-calendar-grid');
+            const firstDayOfMonth = new Date(calendarYear, calendarMonth, 1).getDay(); // 0(일)~6(토)
+            const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+
+            let gridHtml = '';
+
+            // 앞쪽 빈 칸
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                gridHtml += `<div class="min-h-[58px] sm:min-h-[88px] rounded-2xl bg-stone-50/50"></div>`;
+            }
+
+            // 날짜 셀 생성
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayOfWeek = (firstDayOfMonth + day - 1) % 7;
+                const isToday = dateStr === TODAY_STR;
+                const isSelected = dateStr === selectedDateStr;
+                const meal = getNormalizedDayMeal(dateStr);
+
+                const hasB = hasSlotContent(meal.breakfast);
+                const hasL = hasSlotContent(meal.lunch);
+                const hasD = hasSlotContent(meal.dinner);
+
+                const numColor = dayOfWeek === 0 ? 'text-rose-500' : dayOfWeek === 6 ? 'text-blue-500' : 'text-stone-800';
+
+                // 데스크톱에서 보여줄 간단한 점심/첫 메뉴 미리보기
+                const previewText =
+                    splitMenuItems(meal.lunch.course1.menu)[0] ||
+                    splitMenuItems(meal.lunch.course2.menu)[0] ||
+                    splitMenuItems(meal.breakfast.course1.menu)[0] ||
+                    splitMenuItems(meal.dinner.course1.menu)[0] || '';
+
+                gridHtml += `
+                    <button onclick="selectDateInMonthly('${dateStr}')" class="min-h-[58px] sm:min-h-[88px] p-1.5 sm:p-2 rounded-2xl border text-left flex flex-col justify-between transition-all active:scale-95 ${
+                        isSelected
+                            ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-200'
+                            : isToday
+                                ? 'bg-amber-50/50 border-brand-300'
+                                : 'bg-white border-stone-100 hover:bg-stone-50 hover:border-stone-200'
+                    }">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-xs sm:text-sm font-bold ${isToday ? 'w-6 h-6 rounded-full bg-brand-500 text-white flex items-center justify-center' : numColor}">
+                                ${day}
+                            </span>
+                        </div>
+
+                        <!-- 데스크톱 미리보기 텍스트 -->
+                        ${previewText ? `
+                            <p class="hidden sm:block text-[11px] font-medium text-stone-600 truncate w-full mt-1">
+                                ${escapeHtml(previewText)}
+                            </p>
+                        ` : ''}
+
+                        <!-- 아침/점심/저녁 등록 표시 점 -->
+                        <div class="flex items-center gap-1 mt-1">
+                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${hasB ? 'bg-amber-400' : 'bg-stone-200/70'}"></span>
+                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${hasL ? 'bg-emerald-500' : 'bg-stone-200/70'}"></span>
+                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${hasD ? 'bg-indigo-500' : 'bg-stone-200/70'}"></span>
+                        </div>
+                    </button>
+                `;
+            }
+
+            gridEl.innerHTML = gridHtml;
+            renderMonthlySelectedPreview();
+        }
+
+        function selectDateInMonthly(dateStr) {
+            selectedDateStr = dateStr;
+            renderMonthlyView();
+        }
+
+        function renderMonthlySelectedPreview() {
+            const previewEl = document.getElementById('monthly-selected-preview');
+            const meal = getNormalizedDayMeal(selectedDateStr);
+
+            previewEl.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-stone-900">${formatKoreanDate(selectedDateStr)}</h3>
+                        <p class="text-xs text-stone-500 mt-0.5">선택한 날짜의 식단 요약</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="switchView('daily')" class="px-3 py-2 text-xs font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
+                            자세히
+                        </button>
+                        ${isAdmin ? `
+                            <button onclick="openEditModal('${selectedDateStr}')" class="px-3.5 py-2 text-xs font-bold text-white bg-brand-500 hover:bg-brand-600 rounded-xl shadow-sm transition-colors">
+                                식단 수정
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    ${renderWeeklyMealPill('아침', 'bg-amber-400', meal.breakfast)}
+                    ${renderWeeklyMealPill('점심', 'bg-emerald-500', meal.lunch)}
+                    ${renderWeeklyMealPill('저녁', 'bg-indigo-500', meal.dinner)}
+                </div>
+                ${meal.memo ? `<p class="mt-3 text-xs font-semibold text-brand-700 bg-brand-50 px-3.5 py-2 rounded-xl">메모: ${escapeHtml(meal.memo)}</p>` : ''}
+            `;
+        }
+
+        // ==========================================
+        // 8. 식단 입력 / 수정 모달 로직
+        // ==========================================
+        function setModalCourseCount(mealType, count) {
+            modalCourseCounts[mealType] = count;
+
+            const btn1 = document.getElementById(`btn-${mealType}-c1`);
+            const btn2 = document.getElementById(`btn-${mealType}-c2`);
+            const wrap2 = document.getElementById(`wrap-${mealType}-c2`);
+
+            if (count === 1) {
+                btn1.className = 'px-2.5 py-1 rounded-lg bg-white text-stone-900 shadow-xs transition-all';
+                btn2.className = 'px-2.5 py-1 rounded-lg text-stone-500 hover:text-stone-800 transition-all';
+                wrap2.classList.add('hidden');
+            } else {
+                btn1.className = 'px-2.5 py-1 rounded-lg text-stone-500 hover:text-stone-800 transition-all';
+                btn2.className = 'px-2.5 py-1 rounded-lg bg-white text-brand-600 shadow-xs transition-all';
+                wrap2.classList.remove('hidden');
+            }
+        }
+
+        function openEditModal(dateStr, focusField = null) {
+            if (!isAdmin) {
+                showToast('관리자 모드에서만 식단을 수정할 수 있습니다.');
+                return;
+            }
+            const meal = getNormalizedDayMeal(dateStr);
+
+            document.getElementById('edit-date-input').value = dateStr;
+            document.getElementById('edit-modal-date-label').textContent = formatKoreanDate(dateStr);
+
+            ['breakfast', 'lunch', 'dinner'].forEach(type => {
+                const slot = meal[type];
+                setModalCourseCount(type, slot.courseCount);
+                document.getElementById(`input-${type}-c1-name`).value = slot.course1.name || '한식사계';
+                document.getElementById(`input-${type}-c1-menu`).value = slot.course1.menu || '';
+                document.getElementById(`input-${type}-c1-kcal`).value = slot.course1.kcal || '';
+                document.getElementById(`input-${type}-c2-name`).value = slot.course2.name || '별미공방';
+                document.getElementById(`input-${type}-c2-menu`).value = slot.course2.menu || '';
+                document.getElementById(`input-${type}-c2-kcal`).value = slot.course2.kcal || '';
+            });
+
+            document.getElementById('input-memo').value = meal.memo || '';
+
+            document.getElementById('edit-modal').classList.remove('hidden');
+
+            if (focusField) {
+                setTimeout(() => {
+                    const el = document.getElementById(`input-${focusField}-c1-menu`);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.focus();
+                    }
+                }, 100);
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        function clearCurrentModalInputs() {
+            ['breakfast', 'lunch', 'dinner'].forEach(type => {
+                document.getElementById(`input-${type}-c1-name`).value = '한식사계';
+                document.getElementById(`input-${type}-c1-menu`).value = '';
+                document.getElementById(`input-${type}-c1-kcal`).value = '';
+                document.getElementById(`input-${type}-c2-name`).value = '별미공방';
+                document.getElementById(`input-${type}-c2-menu`).value = '';
+                document.getElementById(`input-${type}-c2-kcal`).value = '';
+            });
+            document.getElementById('input-memo').value = '';
+            showToast('입력칸을 비웠습니다. 저장하기를 눌러 반영하세요.');
+        }
+
+        function saveMealForm(event) {
+            event.preventDefault();
+            const dateStr = document.getElementById('edit-date-input').value;
+
+            const readSlot = (type) => {
+                const count = modalCourseCounts[type] === 2 ? 2 : 1;
+                const c1Name = document.getElementById(`input-${type}-c1-name`).value.trim() || '한식사계';
+                const c2Name = document.getElementById(`input-${type}-c2-name`).value.trim() || '별미공방';
+                return {
+                    courseCount: count,
+                    course1: {
+                        name: c1Name,
+                        menu: document.getElementById(`input-${type}-c1-menu`).value.trim(),
+                        kcal: document.getElementById(`input-${type}-c1-kcal`).value.trim()
+                    },
+                    course2: {
+                        name: c2Name,
+                        menu: count === 2 ? document.getElementById(`input-${type}-c2-menu`).value.trim() : '',
+                        kcal: count === 2 ? document.getElementById(`input-${type}-c2-kcal`).value.trim() : ''
+                    }
+                };
+            };
+
+            const breakfast = readSlot('breakfast');
+            const lunch = readSlot('lunch');
+            const dinner = readSlot('dinner');
+            const memo = document.getElementById('input-memo').value.trim();
+
+            if (!hasSlotContent(breakfast) && !hasSlotContent(lunch) && !hasSlotContent(dinner) && !memo) {
+                delete mealData[dateStr];
+            } else {
+                mealData[dateStr] = { breakfast, lunch, dinner, memo };
+            }
+
+            saveMealData();
+            closeEditModal();
+            renderCurrentView();
+            showToast('식단이 저장되었습니다!');
+        }
+
+        // ==========================================
+        // 9. 복사, 백업(내보내기), 복원(불러오기), 초기화
+        // ==========================================
+        function copyDayMeal() {
+            const meal = getNormalizedDayMeal(selectedDateStr);
+            if (!hasSlotContent(meal.breakfast) && !hasSlotContent(meal.lunch) && !hasSlotContent(meal.dinner)) {
+                showToast('복사할 식단이 없습니다.');
+                return;
+            }
+
+            const formatSlotForCopy = (title, slot) => {
+                if (!hasSlotContent(slot)) return `• ${title}: 미등록`;
+                const c1Name = slot.course1.name || '한식사계';
+                const c2Name = slot.course2.name || '별미공방';
+                const c1Kcal = slot.course1.kcal ? ` (${slot.course1.kcal} kcal)` : '';
+                if (slot.courseCount === 1) {
+                    return `• ${title} [${c1Name}]: ${slot.course1.menu || '미등록'}${c1Kcal}`;
+                }
+                const c2Kcal = slot.course2.kcal ? ` (${slot.course2.kcal} kcal)` : '';
+                return [
+                    `• ${title}`,
+                    `  - ${c1Name}: ${slot.course1.menu || '미등록'}${c1Kcal}`,
+                    `  - ${c2Name}: ${slot.course2.menu || '미등록'}${c2Kcal}`
+                ].join('\n');
+            };
+
+            const lines = [
+                `🍚 [밥돌이 식단표] ${formatKoreanDate(selectedDateStr)}`,
+                formatSlotForCopy('아침', meal.breakfast),
+                formatSlotForCopy('점심', meal.lunch),
+                formatSlotForCopy('저녁', meal.dinner)
+            ];
+            if (meal.memo) lines.push(`• 메모: ${meal.memo}`);
+
+            const textToCopy = lines.join('\n');
+
+            // iFrame 및 모바일 호환 클립보드 복사
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('오늘 식단이 클립보드에 복사되었습니다!');
+            } catch (err) {
+                showToast('복사에 실패했습니다.');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        function openSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(mealData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'meals.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            closeSettingsModal();
+            showToast('meals.json 파일이 다운로드되었습니다.');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+                        throw new Error('Invalid format');
+                    }
+                    mealData = parsed;
+                    saveMealData();
+                    closeSettingsModal();
+                    renderCurrentView();
+                    showToast('식단 데이터를 성공적으로 복원했습니다!');
+                } catch (err) {
+                    showToast('올바른 밥돌이 백업(JSON) 파일이 아닙니다.');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 커스텀 확인 모달 (confirm() 대체)
+        function askConfirmation(type) {
+            const modal = document.getElementById('confirm-modal');
+            const titleEl = document.getElementById('confirm-title');
+            const msgEl = document.getElementById('confirm-message');
+            const btn = document.getElementById('confirm-action-btn');
+
+            if (type === 'reset') {
+                titleEl.textContent = '모든 식단을 삭제할까요?';
+                msgEl.textContent = '저장된 모든 식단표가 초기화되며 되돌릴 수 없습니다. 필요하면 먼저 백업해 주세요.';
+                btn.className = 'flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold rounded-2xl transition-colors';
+                btn.textContent = '초기화';
+                btn.onclick = () => {
+                    mealData = {};
+                    saveMealData();
+                    closeConfirmModal();
+                    closeSettingsModal();
+                    renderCurrentView();
+                    showToast('모든 식단 데이터가 초기화되었습니다.');
+                };
+            } else if (type === 'sample') {
+                titleEl.textContent = '샘플 식단을 채울까요?';
+                msgEl.textContent = '비어 있는 날짜에 이번 주·다음 주 예시 식단이 자동으로 채워집니다.';
+                btn.className = 'flex-1 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold rounded-2xl transition-colors';
+                btn.textContent = '채우기';
+                btn.onclick = () => {
+                    seedSampleData();
+                    closeConfirmModal();
+                    closeSettingsModal();
+                    renderCurrentView();
+                    showToast('샘플 식단이 추가되었습니다!');
+                };
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 10. UI 헬퍼 (토스트 & XSS 방지)
+        // ==========================================
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+
+            container.classList.remove('opacity-0', '-translate-y-2');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', '-translate-y-2');
+            }, 2400);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 모달 바깥 클릭 시 닫기
+        document.getElementById('edit-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeEditModal();
+        });
+        document.getElementById('settings-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeSettingsModal();
+        });
+        document.getElementById('confirm-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeConfirmModal();
+        });
+
+        // ==========================================
+        // 11. 앱 초기화
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAdminState();
+            loadMealData();
+            updateAdminUI();
+            switchView('daily');
+            syncPublishedMeals();
+        });
+    </script>
+</body>
+</html>
